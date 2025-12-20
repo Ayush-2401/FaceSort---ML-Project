@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FaceSort - Gallery</title>
+    <link rel="stylesheet" href="/static/style.css">
+    <style>
+        .gallery-layout {
+            display: flex;
+            height: 100vh;
+        }
+
+        .sidebar {
+            width: 250px;
+            flex-shrink: 0;
+            overflow-y: auto;
+        }
+
+        .grid-container {
+            flex: 1;
+            padding: 20px;
+            overflow-y: auto;
+            background-color: #222;
+        }
+
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+            gap: 15px;
+        }
+
+        .grid-item {
+            position: relative;
+            border-radius: 8px;
+            overflow: hidden;
+            background: #000;
+        }
+
+        .grid-item img {
+            width: 100%;
+            height: 150px;
+            object-fit: cover;
+            display: block;
+        }
+
+        .person-item {
+            padding: 10px;
+            cursor: pointer;
+            border-bottom: 1px solid #333;
+        }
+
+        .person-item:hover,
+        .person-item.active {
+            background-color: #444;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="gallery-layout">
+        <div class="sidebar">
+            <header style="padding: 10px;">
+                <h2>Folders</h2>
+                <a href="/" style="color: #4a90e2; font-size: 0.9em;">&larr; Back to Annotator</a>
+            </header>
+            <div id="peopleList">
+                <!-- People items injected here -->
+            </div>
+        </div>
+        <div class="grid-container">
+            <h2 id="currentFolderTitle">Select a Person</h2>
+            <div class="grid" id="imageGrid">
+                <!-- Images injected here -->
+            </div>
+        </div>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            fetchPeople();
+        });
+
+        function fetchPeople() {
+            fetch('/api/people')
+                .then(res => res.json())
+                .then(data => {
+                    const list = document.getElementById('peopleList');
+                    list.innerHTML = '';
+                    data.forEach(person => {
+                        const div = document.createElement('div');
+                        div.className = 'person-item';
+                        div.textContent = person.Name;
+                        div.onclick = () => loadGallery(person.Person_ID, person.Name);
+                        list.appendChild(div);
+                    });
+                });
+        }
+
+        function loadGallery(id, name) {
+            document.getElementById('currentFolderTitle').textContent = name;
+
+            // Highlight sidebar
+            document.querySelectorAll('.person-item').forEach(el => el.classList.remove('active'));
+            // (Simple hack: finding by text content or recreate list with IDs to manage active state better)
+
+            fetch(`/api/people/${id}/images`)
+                .then(res => res.json())
+                .then(images => {
+                    const grid = document.getElementById('imageGrid');
+                    grid.innerHTML = '';
+                    images.forEach(imgData => {
+                        const div = document.createElement('div');
+                        div.className = 'grid-item';
+
+                        const img = document.createElement('img');
+                        img.src = imgData.path;
+
+                        // Optional: Visualize crop? 
+                        // For now, just show full image. To show face only, we'd need to crop on backend or use CSS clip-path based on coords.
+                        // Let's show full image for context as "Virtual Folder".
+
+                        div.appendChild(img);
+                        grid.appendChild(div);
+                    });
+                });
+        }
+    </script>
+</body>
+
+</html>

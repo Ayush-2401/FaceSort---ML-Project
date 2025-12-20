@@ -1,0 +1,7 @@
+flask
+opencv-python-headless
+numpy
+pillow
+torch
+torchvision
+facenet-pytorch

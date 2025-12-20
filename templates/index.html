@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FaceSort - Annotator</title>
+    <link rel="stylesheet" href="/static/style.css">
+</head>
+
+<body>
+    <div class="container">
+        <header>
+            <h1>FaceSort Annotator</h1>
+            <div class="controls">
+                <a href="/gallery" style="color: #4a90e2; margin-right: 15px; text-decoration: none;">View Gallery</a>
+                <input type="file" id="imageInput" accept="image/*">
+                <button id="uploadBtn">Upload Image</button>
+                <button id="nextBtn" style="display: none; background-color: #28a745;">Next Image</button>
+            </div>
+        </header>
+
+        <main>
+            <div class="canvas-container" id="canvasContainer">
+                <!-- Canvas will be injected here or overlays the image -->
+                <canvas id="imageCanvas"></canvas>
+            </div>
+
+            <div class="sidebar">
+                <h3>Detected / Manual Faces</h3>
+                <ul id="faceList">
+                    <!-- List of faces with existing/new names -->
+                </ul>
+                <button id="saveBtn" disabled>Save Annotations</button>
+            </div>
+        </main>
+    </div>
+
+    <!-- Modal for Labeling -->
+    <div id="labelModal" class="modal hidden">
+        <div class="modal-content">
+            <h3>Who is this?</h3>
+            <div class="preview-crop" id="modalCrop"></div>
+            <input type="text" id="personNameInput" placeholder="Enter Name (e.g. Alice)" autocomplete="off">
+            <button id="confirmLabelBtn">Confirm</button>
+            <button id="cancelLabelBtn">Cancel</button>
+        </div>
+    </div>
+
+    <script src="/static/annotator.js"></script>
+</body>
+
+</html>
