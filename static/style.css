@@ -1,0 +1,121 @@
+/* Basic Clean Style */
+:root {
+    --bg-color: #1a1a1a;
+    --text-color: #e0e0e0;
+    --accent: #4a90e2;
+    --panel-bg: #252525;
+    --border: #333;
+}
+
+body {
+    background-color: var(--bg-color);
+    color: var(--text-color);
+    font-family: 'Segoe UI', sans-serif;
+    margin: 0;
+    display: flex;
+    flex-direction: column;
+    height: 100vh;
+}
+
+header {
+    padding: 1rem;
+    background-color: var(--panel-bg);
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+main {
+    display: flex;
+    flex: 1;
+    overflow: hidden;
+    width: 100%;
+}
+
+.canvas-container {
+    flex: 1;
+    /* Take remaining space */
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    overflow: auto;
+    /* Independent Image Scroll */
+    position: relative;
+    background-color: #111;
+}
+
+canvas {
+    box-shadow: 0 0 10px rgba(0, 0, 0, 0.5);
+    cursor: crosshair;
+}
+
+.sidebar {
+    width: 300px;
+    /* Fixed Width */
+    flex: none;
+    /* Don't grow/shrink */
+    height: 100%;
+    background-color: var(--panel-bg);
+    border-left: 1px solid var(--border);
+    padding: 1rem;
+    display: flex;
+    flex-direction: column;
+    overflow-y: auto;
+    /* Independent List Scroll */
+    z-index: 10;
+}
+
+/* Modal */
+.modal {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: rgba(0, 0, 0, 0.6);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    z-index: 100;
+}
+
+.hidden {
+    display: none;
+}
+
+.modal-content {
+    background: var(--panel-bg);
+    padding: 2rem;
+    border-radius: 8px;
+    text-align: center;
+    min-width: 300px;
+}
+
+input[type="text"] {
+    width: 100%;
+    padding: 8px;
+    margin: 10px 0;
+    background: #333;
+    border: 1px solid #555;
+    color: white;
+}
+
+button {
+    padding: 8px 16px;
+    background: var(--accent);
+    color: white;
+    border: none;
+    cursor: pointer;
+    border-radius: 4px;
+}
+
+button:disabled {
+    background: #555;
+    cursor: default;
+}
+
+.preview-crop canvas {
+    border: 1px solid var(--accent);
+    margin-bottom: 1rem;
+}

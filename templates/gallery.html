@@ -1,0 +1,361 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FaceSort - Gallery</title>
+    <link rel="stylesheet" href="/static/style.css">
+    <style>
+        .gallery-layout {
+            display: flex;
+            height: 100vh;
+        }
+
+        .sidebar {
+            width: 280px;
+            flex-shrink: 0;
+            background-color: #1a1a1a;
+            display: flex;
+            flex-direction: column;
+            border-right: 1px solid #333;
+        }
+
+        .sidebar-header {
+            padding: 15px;
+            background-color: #1a1a1a;
+            border-bottom: 1px solid #333;
+            flex-shrink: 0;
+        }
+
+        #peopleList {
+            flex: 1;
+            overflow-y: auto;
+            padding: 10px;
+        }
+
+        .grid-container {
+            flex: 1;
+            padding: 20px;
+            overflow-y: auto;
+            background-color: #222;
+        }
+
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+            gap: 15px;
+        }
+
+        .grid-item {
+            position: relative;
+            border-radius: 8px;
+            overflow: hidden;
+            background: #000;
+        }
+
+        .grid-item img {
+            width: 100%;
+            height: 150px;
+            object-fit: cover;
+            display: block;
+        }
+
+        .person-item {
+            padding: 10px;
+            cursor: pointer;
+            border-bottom: 1px solid #333;
+            display: flex;
+            align-items: center;
+        }
+
+        .person-item:hover,
+        .person-item.active {
+            background-color: #444;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="gallery-layout">
+        <div class="sidebar">
+            <div class="sidebar-header">
+                <h2 style="margin-top: 0;">Folders</h2>
+
+                <!-- Controls -->
+                <div style="margin-bottom: 15px;">
+                    <button id="allImagesBtn"
+                        style="width: 100%; margin-bottom: 8px; background: #444; color: white;">All Images</button>
+                    <button id="binBtn"
+                        style="width: 100%; margin-bottom: 8px; background: #c0392b; color: white;">Recycle Bin</button>
+                    <button id="toggleMergeBtn" style="width: 100%; background: #f39c12; color: white;">Toggle Merge
+                        Mode</button>
+                </div>
+
+                <!-- Selection Actions -->
+                <div id="selectionControls" style="display:none; margin-bottom: 15px;">
+                    <button id="deleteSelectedBtn" style="width: 100%; background: #e74c3c; color: white;">Delete
+                        Selected (<span id="selCount">0</span>)</button>
+                    <button id="restoreSelectedBtn"
+                        style="width: 100%; background: #27ae60; color: white; display:none;">Restore Selected</button>
+                </div>
+
+                <!-- Profile Actions (Specific to current folder) -->
+                <div id="profileActions"
+                    style="display:none; margin-bottom: 15px; padding: 10px; background: #333; border: 1px solid #555; border-radius: 4px;">
+                    <h4 style="margin-top:0; margin-bottom:5px;">Profile Actions</h4>
+                    <button id="delProfileExclusiveBtn"
+                        style="width: 100%; margin-bottom: 5px; background: #e67e22; font-size: 11px;">Delete Profile
+                        (Keep Shared Imgs)</button>
+                    <button id="delProfileAllBtn" style="width: 100%; background: #c0392b; font-size: 11px;">Delete
+                        Profile + All Imgs</button>
+                </div>
+
+                <!-- Merge Actions -->
+                <div id="mergeControls"
+                    style="display:none; margin-bottom: 15px; padding: 10px; background: #333; border: 1px solid #555; border-radius: 4px;">
+                    <input type="text" id="mergeName" placeholder="New Profile Name"
+                        style="width: 100%; margin-bottom: 8px; padding: 5px; box-sizing: border-box;">
+                    <button id="confirmMergeBtn" style="width: 100%; background: #27ae60; color: white;">Merge
+                        Selected</button>
+                </div>
+
+                <a href="/" style="color: #4a90e2; font-size: 0.9em; text-decoration: none;">&larr; Back to
+                    Annotator</a>
+            </div>
+
+            <div id="peopleList">
+                <!-- People items injected here -->
+            </div>
+        </div>
+        <div class="grid-container">
+            <header style="display: flex; justify-content: space-between; align-items: center;">
+                <h2 id="currentFolderTitle">Select a Person</h2>
+                <div id="binControls" style="display:none;">
+                    <button id="emptyBinBtn" style="background: #e74c3c; color: white; padding: 5px 10px;">Empty
+                        Bin</button>
+                </div>
+            </header>
+            <div class="grid" id="imageGrid">
+                <!-- Images injected here -->
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let isMergeMode = false;
+        let selectedPeople = new Set(); // IDs for Merge
+        let selectedImages = new Set(); // Paths for Delete
+        let currentPersonId = null;
+        let isBinView = false;
+
+        document.addEventListener('DOMContentLoaded', () => {
+            fetchPeople();
+
+            document.getElementById('allImagesBtn').onclick = loadAllImages;
+            document.getElementById('binBtn').onclick = loadBin;
+            document.getElementById('toggleMergeBtn').onclick = toggleMergeMode;
+            document.getElementById('confirmMergeBtn').onclick = mergeProfiles;
+
+            document.getElementById('deleteSelectedBtn').onclick = deleteSelectedImages;
+            document.getElementById('restoreSelectedBtn').onclick = restoreSelectedImages;
+            document.getElementById('emptyBinBtn').onclick = emptyBin;
+
+            document.getElementById('delProfileExclusiveBtn').onclick = () => deleteProfile('exclusive');
+            document.getElementById('delProfileAllBtn').onclick = () => deleteProfile('all');
+        });
+
+        function fetchPeople() {
+            fetch('/api/people')
+                .then(res => res.json())
+                .then(data => {
+                    const list = document.getElementById('peopleList');
+                    list.innerHTML = '';
+                    data.forEach(person => {
+                        const div = document.createElement('div');
+                        div.className = 'person-item';
+
+                        // Checkbox for Merge
+                        if (isMergeMode) {
+                            const cb = document.createElement('input');
+                            cb.type = 'checkbox';
+                            cb.style.marginRight = '10px';
+                            cb.checked = selectedPeople.has(person.Person_ID);
+                            cb.onclick = (e) => {
+                                e.stopPropagation();
+                                if (cb.checked) selectedPeople.add(person.Person_ID);
+                                else selectedPeople.delete(person.Person_ID);
+                            };
+                            div.appendChild(cb);
+                        }
+
+                        const span = document.createElement('span');
+                        span.textContent = person.Name;
+                        div.appendChild(span);
+
+                        div.onclick = (e) => {
+                            if (e.target.type !== 'checkbox') loadGallery(person.Person_ID, person.Name);
+                        };
+
+                        list.appendChild(div);
+                    });
+                });
+        }
+
+        function toggleMergeMode() {
+            isMergeMode = !isMergeMode;
+            selectedPeople.clear();
+            document.getElementById('mergeControls').style.display = isMergeMode ? 'block' : 'none';
+            fetchPeople(); // Re-render list with/without checkboxes
+        }
+
+        function mergeProfiles() {
+            const targetName = document.getElementById('mergeName').value.trim();
+            if (!targetName || selectedPeople.size === 0) {
+                return alert("Select profiles and enter a name.");
+            }
+
+            fetch('/api/merge_people', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    target_name: targetName,
+                    source_ids: Array.from(selectedPeople)
+                })
+            })
+                .then(res => res.json())
+                .then(data => {
+                    alert(data.message);
+                    toggleMergeMode(); // Create new list
+                    document.getElementById('mergeName').value = '';
+                });
+        }
+
+
+        // --- Selection & View Logic ---
+
+        function updateSelectionUI() {
+            document.getElementById('selCount').textContent = selectedImages.size;
+            const controls = document.getElementById('selectionControls');
+            controls.style.display = selectedImages.size > 0 ? 'block' : 'none';
+
+            document.getElementById('deleteSelectedBtn').style.display = isBinView ? 'none' : 'block';
+            document.getElementById('restoreSelectedBtn').style.display = isBinView ? 'block' : 'none';
+        }
+
+        function loadAllImages() {
+            resetView();
+            document.getElementById('currentFolderTitle').textContent = "All Images";
+            fetch('/api/images')
+                .then(res => res.json())
+                .then(renderGrid);
+        }
+
+        function loadBin() {
+            resetView();
+            isBinView = true;
+            document.getElementById('currentFolderTitle').textContent = "Recycle Bin";
+            document.getElementById('binControls').style.display = 'block';
+            fetch('/api/bin')
+                .then(res => res.json())
+                .then(renderGrid);
+        }
+
+        function loadGallery(id, name) {
+            resetView();
+            currentPersonId = id;
+            document.getElementById('currentFolderTitle').textContent = name;
+            document.getElementById('profileActions').style.display = 'block'; // Show profile delete options
+            fetch(`/api/people/${id}/images`)
+                .then(res => res.json())
+                .then(renderGrid);
+        }
+
+        function resetView() {
+            isBinView = false;
+            currentPersonId = null;
+            selectedImages.clear();
+            updateSelectionUI();
+            document.getElementById('profileActions').style.display = 'none';
+            document.getElementById('binControls').style.display = 'none';
+        }
+
+        function renderGrid(images) {
+            const grid = document.getElementById('imageGrid');
+            grid.innerHTML = '';
+            images.forEach(imgData => {
+                const div = document.createElement('div');
+                div.className = 'grid-item';
+
+                const img = document.createElement('img');
+                img.src = imgData.path;
+
+                // Selection styling
+                div.onclick = () => {
+                    if (selectedImages.has(imgData.path)) {
+                        selectedImages.delete(imgData.path);
+                        div.style.border = 'none';
+                    } else {
+                        selectedImages.add(imgData.path);
+                        div.style.border = '3px solid #3498db';
+                    }
+                    updateSelectionUI();
+                };
+
+                div.appendChild(img);
+                grid.appendChild(div);
+            });
+        }
+
+        // --- Actions ---
+
+        function deleteSelectedImages() {
+            if (!confirm(`Delete ${selectedImages.size} images?`)) return;
+            fetch('/api/delete_images', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ paths: Array.from(selectedImages) })
+            }).then(() => {
+                alert("Moved to Bin");
+                location.reload();
+            });
+        }
+
+        function restoreSelectedImages() {
+            fetch('/api/restore', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ paths: Array.from(selectedImages) })
+            }).then(() => {
+                alert("Restored!");
+                loadBin();
+                fetchPeople();
+            });
+        }
+
+        function emptyBin() {
+            if (!confirm("Permanently delete everything in Bin?")) return;
+            fetch('/api/empty_bin', { method: 'POST' })
+                .then(() => {
+                    alert("Bin Emptied");
+                    loadBin();
+                });
+        }
+
+        function deleteProfile(mode) {
+            const msg = mode === 'all' ? "Delete Profile AND ALL linked images?" : "Delete Profile but KEEP shared images?";
+            if (!confirm(msg)) return;
+
+            fetch('/api/delete_profile', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ person_id: currentPersonId, mode: mode })
+            }).then(() => {
+                alert("Profile Deleted");
+                window.location.reload();
+            });
+        }
+    </script>
+</body>
+
+</html>
