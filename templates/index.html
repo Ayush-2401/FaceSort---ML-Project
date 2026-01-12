@@ -1,77 +1,27 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <!-- TODO: Set the document title to the name of your application -->
+    <title>Lovable App</title>
+    <meta name="description" content="Lovable Generated Project" />
+    <meta name="author" content="Lovable" />
 
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>FaceSort - Annotator</title>
-    <link rel="stylesheet" href="/static/style.css">
-</head>
+    <!-- TODO: Update og:title to match your application name -->
+    <meta property="og:title" content="Lovable App" />
+    <meta property="og:description" content="Lovable Generated Project" />
+    <meta property="og:type" content="website" />
+    <meta property="og:image" content="https://lovable.dev/opengraph-image-p98pqg.png" />
 
-<body>
-    <div class="container">
-        <header>
-            <h1>FaceSort Annotator</h1>
-            <div class="controls">
-                <a href="/gallery" style="color: #4a90e2; margin-right: 15px; text-decoration: none;">View Gallery</a>
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:site" content="@Lovable" />
+    <meta name="twitter:image" content="https://lovable.dev/opengraph-image-p98pqg.png" />
+    <script type="module" crossorigin src="/static/dist/assets/index.js"></script>
+    <link rel="stylesheet" crossorigin href="/static/dist/assets/index.css">
+  </head>
 
-                <!-- Inputs -->
-                <input type="file" id="imageInput" accept="image/*" style="display:none">
-                <input type="file" id="folderInput" webkitdirectory directory multiple style="display:none">
-
-                <!-- Buttons -->
-                <button id="uploadBtn">Upload Image</button>
-                <button id="folderBtn" style="background-color: #f39c12;">Upload Folder</button>
-                <button id="cameraBtn" style="background-color: #8e44ad;">Use Camera</button>
-                <button id="nextBtn" style="display: none; background-color: #28a745;">Next Image</button>
-            </div>
-        </header>
-
-        <main>
-            <div class="canvas-container" id="canvasContainer">
-                <!-- Canvas will be injected here or overlays the image -->
-                <canvas id="imageCanvas"></canvas>
-            </div>
-
-            <div class="sidebar">
-                <h3>Detected / Manual Faces</h3>
-                <ul id="faceList">
-                    <!-- List of faces with existing/new names -->
-                </ul>
-                <button id="saveBtn" disabled>Save Annotations</button>
-            </div>
-        </main>
-    </div>
-
-    <!-- Camera Modal -->
-    <div id="cameraModal" class="modal hidden">
-        <div class="modal-content" style="width: 680px; max-width: 90vw;">
-            <h3>Take a Photo</h3>
-            <div class="video-container" style="margin-bottom: 15px;">
-                <video id="cameraVideo" autoplay playsinline
-                    style="width: 100%; max-height: 400px; background: #000;"></video>
-            </div>
-            <button id="captureBtn" style="background-color: #e74c3c; width: 60px; height: 60px; border-radius: 50%;">
-            </button>
-            <br><br>
-            <button id="closeCameraBtn">Cancel</button>
-        </div>
-    </div>
-
-    <!-- Modal for Labeling -->
-    <div id="labelModal" class="modal hidden">
-        <div class="modal-content">
-            <h3>Who is this?</h3>
-            <div class="preview-crop" id="modalCrop"></div>
-            <input type="text" id="personNameInput" placeholder="Enter Name (e.g. Alice)" autocomplete="off"
-                list="nameSuggestions">
-            <datalist id="nameSuggestions"></datalist>
-            <button id="confirmLabelBtn">Confirm</button>
-            <button id="cancelLabelBtn">Cancel</button>
-        </div>
-    </div>
-
-    <script src="/static/annotator.js"></script>
-</body>
-
+  <body>
+    <div id="root"></div>
+  </body>
 </html>
