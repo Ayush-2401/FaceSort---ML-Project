@@ -93,6 +93,10 @@ def check_and_update_schema():
         if 'deleted_at' not in ppl_columns:
             print("Adding deleted_at to People_Table...")
             cursor.execute("ALTER TABLE People_Table ADD COLUMN deleted_at TIMESTAMP")
+
+        if 'Profile_Face_Link_ID' not in ppl_columns:
+             print("Adding Profile_Face_Link_ID to People_Table...")
+             cursor.execute("ALTER TABLE People_Table ADD COLUMN Profile_Face_Link_ID INTEGER")
         
         # Create Pending_Faces Table
         cursor.execute('''
@@ -127,8 +131,11 @@ def check_and_update_schema():
     finally:
         conn.close()
 
-@app.route('/')
-def index():
+@app.route('/', defaults={'path': ''})
+@app.route('/<path:path>')
+def index(path):
+    if path.startswith('api/') or path.startswith('images/') or path.startswith('static/'):
+        return "Not Found", 404
     return render_template('index.html')
 
 @app.route('/api/images')
@@ -987,16 +994,23 @@ def get_people():
             p.Person_ID, 
             p.Name, 
             COUNT(DISTINCT i.Image_ID) as imageCount,
-            (SELECT i.Physical_Path 
-             FROM Face_Link_Table fl2 
-             JOIN Images_Table i ON fl2.Image_ID = i.Image_ID 
-             WHERE fl2.Person_ID = p.Person_ID AND i.is_deleted = 0
-             ORDER BY fl2.Link_ID DESC LIMIT 1) as thumbnail_path,
-            (SELECT fl2.Region_Coords 
-             FROM Face_Link_Table fl2 
-             JOIN Images_Table i ON fl2.Image_ID = i.Image_ID 
-             WHERE fl2.Person_ID = p.Person_ID AND i.is_deleted = 0
-             ORDER BY fl2.Link_ID DESC LIMIT 1) as thumbnail_coords
+            -- Thumbnail Logic: Prefer Manual Link, else Latest Link
+            COALESCE(
+                 (SELECT i2.Physical_Path FROM Face_Link_Table fl3 JOIN Images_Table i2 ON fl3.Image_ID = i2.Image_ID WHERE fl3.Link_ID = p.Profile_Face_Link_ID),
+                 (SELECT i.Physical_Path 
+                  FROM Face_Link_Table fl2 
+                  JOIN Images_Table i ON fl2.Image_ID = i.Image_ID 
+                  WHERE fl2.Person_ID = p.Person_ID AND i.is_deleted = 0
+                  ORDER BY fl2.Link_ID DESC LIMIT 1)
+            ) as thumbnail_path,
+            COALESCE(
+                 (SELECT fl3.Region_Coords FROM Face_Link_Table fl3 WHERE fl3.Link_ID = p.Profile_Face_Link_ID),
+                 (SELECT fl2.Region_Coords 
+                  FROM Face_Link_Table fl2 
+                  JOIN Images_Table i ON fl2.Image_ID = i.Image_ID 
+                  WHERE fl2.Person_ID = p.Person_ID AND i.is_deleted = 0
+                  ORDER BY fl2.Link_ID DESC LIMIT 1)
+            ) as thumbnail_coords
         FROM People_Table p
         LEFT JOIN Face_Link_Table fl ON p.Person_ID = fl.Person_ID
         LEFT JOIN Images_Table i ON fl.Image_ID = i.Image_ID AND i.is_deleted = 0
@@ -1027,10 +1041,14 @@ def get_people():
 @app.route('/api/people/<int:person_id>/images')
 def get_person_images(person_id):
     conn = get_db_connection()
+    # Get the current profile link ID
+    profile_link_id = conn.execute("SELECT Profile_Face_Link_ID FROM People_Table WHERE Person_ID = ?", (person_id,)).fetchone()
+    current_profile_id = profile_link_id['Profile_Face_Link_ID'] if profile_link_id else None
+
     # Join queries to look up "Virtual Folder" contents
     # We want valid images for a specific person
     query = '''
-        SELECT i.Physical_Path, fl.Region_Coords 
+        SELECT i.Physical_Path, fl.Region_Coords, fl.Link_ID 
         FROM Images_Table i
         JOIN Face_Link_Table fl ON i.Image_ID = fl.Image_ID
         WHERE fl.Person_ID = ? AND i.is_deleted = 0
@@ -1042,7 +1060,9 @@ def get_person_images(person_id):
     for row in rows:
         results.append({
             'path': f"/images/{row['Physical_Path']}",
-            'coords': row['Region_Coords']
+            'coords': row['Region_Coords'],
+            'link_id': row['Link_ID'],
+            'is_profile': (row['Link_ID'] == current_profile_id)
         })
         
     return jsonify(results)
@@ -1081,6 +1101,27 @@ def delete_images():
         return jsonify({'status': 'success'})
     except Exception as e:
         print(f"Error in delete_images: {e}")
+        return jsonify({'error': str(e)}), 500
+    finally:
+        conn.close()
+
+@app.route('/api/people/set_profile_image', methods=['POST'])
+def set_profile_image():
+    conn = get_db_connection()
+    try:
+        data = request.json
+        person_id = data.get('person_id')
+        link_id = data.get('link_id')
+        
+        if not person_id or not link_id: return jsonify({'error': 'Missing id'}), 400
+        
+        cursor = conn.cursor()
+        cursor.execute("UPDATE People_Table SET Profile_Face_Link_ID = ? WHERE Person_ID = ?", (link_id, person_id))
+        conn.commit()
+        return jsonify({'status': 'success'})
+        
+    except Exception as e:
+        print(f"Set profile error: {e}")
         return jsonify({'error': str(e)}), 500
     finally:
         conn.close()
